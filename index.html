@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#185FA5" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Color Evaluation" />
+<title>Color Evaluation — Garment Color Inspection</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" href="icon-192.png" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #185FA5; --blue-dk: #0C447C; --blue-lt: #E6F1FB;
+    --green: #3B6D11; --green-lt: #EAF3DE; --green-bd: #97C459;
+    --red: #A32D2D; --red-lt: #FCEBEB; --red-bd: #F09595;
+    --amber: #854F0B; --amber-lt: #FAEEDA; --amber-bd: #FAC775;
+    --gray0: #ffffff; --gray1: #f5f5f3; --gray2: #e8e8e5;
+    --gray3: #b4b2a9; --gray4: #5f5e5a; --gray5: #2c2c2a;
+    --border: rgba(0,0,0,0.12); --radius: 10px; --radius-sm: 7px;
+  }
+  html, body { height: 100%; background: var(--gray1); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: var(--gray5); }
+  body { display: flex; flex-direction: column; }
+
+  /* Header */
+  .app-bar { background: var(--blue); color: #fff; padding: 12px 16px; display: flex; align-items: center; gap: 10px; position: sticky; top: 0; z-index: 10; }
+  .app-bar-icon { width: 34px; height: 34px; background: rgba(255,255,255,0.18); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .app-bar-title { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+  .app-bar-sub { font-size: 11px; opacity: 0.75; margin-top: 1px; }
+  .app-bar-right { margin-left: auto; }
+  .icon-btn { background: rgba(255,255,255,0.18); border: none; color: #fff; width: 34px; height: 34px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+
+  /* Tab bar */
+  .tab-bar { background: var(--gray0); border-bottom: 1px solid var(--border); display: flex; }
+  .tab { flex: 1; padding: 11px 4px; text-align: center; font-size: 12px; font-weight: 500; color: var(--gray3); border: none; background: none; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.15s; }
+  .tab.active { color: var(--blue); border-bottom-color: var(--blue); }
+  .tab i { display: block; font-size: 18px; margin-bottom: 2px; }
+
+  /* Content */
+  .content { flex: 1; overflow-y: auto; padding: 14px; max-width: 520px; width: 100%; margin: 0 auto; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* Cards */
+  .card { background: var(--gray0); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .card-title { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gray3); margin-bottom: 10px; display: flex; align-items: center; gap: 5px; }
+
+  /* Fields */
+  .field { margin-bottom: 10px; }
+  .field label { display: block; font-size: 11px; font-weight: 500; color: var(--gray4); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .field input, .field select, .field textarea {
+    width: 100%; padding: 9px 12px; border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 14px; color: var(--gray5);
+    background: var(--gray0); outline: none; font-family: inherit;
+    -webkit-appearance: none; transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--blue); }
+  .field textarea { resize: vertical; min-height: 68px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* Mode switch */
+  .mode-switch { display: flex; background: var(--gray1); border-radius: var(--radius-sm); padding: 3px; gap: 3px; margin-bottom: 12px; }
+  .mode-btn { flex: 1; padding: 8px; border: none; background: none; border-radius: 6px; font-size: 13px; font-weight: 500; color: var(--gray4); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; transition: all 0.15s; }
+  .mode-btn.active { background: var(--gray0); color: var(--blue); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .mode-btn i { font-size: 16px; }
+
+  /* Camera */
+  .cam-wrap { background: #000; border-radius: var(--radius); overflow: hidden; position: relative; margin-bottom: 10px; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
+  .cam-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam-placeholder { display: flex; flex-direction: column; align-items: center; gap: 8px; color: rgba(255,255,255,0.35); font-size: 13px; }
+  .cam-placeholder i { font-size: 40px; }
+  .cam-overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+  .crosshair { width: 64px; height: 64px; border: 2.5px solid rgba(255,255,255,0.9); border-radius: 6px; position: relative; }
+  .crosshair::before { content:''; position:absolute; left:50%; top:-10px; bottom:-10px; width:1.5px; background:rgba(255,255,255,0.9); transform:translateX(-50%); }
+  .crosshair::after { content:''; position:absolute; top:50%; left:-10px; right:-10px; height:1.5px; background:rgba(255,255,255,0.9); transform:translateY(-50%); }
+  .cam-label { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; color: rgba(255,255,255,0.75); font-weight: 500; }
+
+  /* Cam buttons */
+  .cam-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .btn { padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; border: 1px solid var(--border); background: var(--gray0); color: var(--gray5); font-family: inherit; }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .btn.primary:hover { background: var(--blue-dk); }
+  .btn.success { background: #27500A; border-color: #27500A; color: #EAF3DE; }
+  .btn.danger { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn:disabled { opacity: 0.4; pointer-events: none; }
+  .btn i { font-size: 16px; }
+
+  /* Capture row */
+  .cap-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+
+  /* Sample preview */
+  .sample-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .sample-box { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--gray0); }
+  .sample-img { height: 88px; background: var(--gray1); position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .sample-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .sample-img .empty-hint { font-size: 11px; color: var(--gray3); text-align: center; padding: 6px; }
+  .sample-img .empty-hint i { display: block; font-size: 22px; margin-bottom: 4px; }
+  .sample-dot { position: absolute; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid #fff; top: 50%; left: 50%; transform: translate(-50%,-50%); box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+  .swatch-bar { height: 26px; }
+  .sample-meta { padding: 7px 10px; }
+  .sample-type { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--gray3); margin-bottom: 2px; }
+  .sample-hex { font-size: 13px; font-weight: 600; color: var(--gray5); }
+  .sample-rgb { font-size: 10px; color: var(--gray3); }
+
+  /* Delta */
+  .delta-section { background: var(--gray1); border-radius: var(--radius-sm); padding: 12px; margin-bottom: 10px; }
+  .delta-row { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
+  .delta-row:last-child { margin-bottom: 0; }
+  .delta-name { font-size: 12px; font-weight: 500; color: var(--gray4); width: 36px; flex-shrink: 0; font-family: 'Courier New', monospace; }
+  .delta-track { flex: 1; height: 5px; background: var(--gray2); border-radius: 3px; overflow: hidden; }
+  .delta-fill { height: 100%; border-radius: 3px; width: 0%; transition: width 0.4s; }
+  .delta-num { font-size: 12px; font-weight: 600; min-width: 36px; text-align: right; color: var(--gray5); }
+  .delta-sep { height: 1px; background: var(--border); margin: 7px 0; }
+
+  /* Result */
+  .result-card { border-radius: var(--radius); padding: 12px 14px; display: flex; align-items: center; gap: 10px; margin-bottom: 12px; border: 1px solid transparent; }
+  .result-card.idle { background: var(--gray1); border-color: var(--border); }
+  .result-card.pass { background: var(--green-lt); border-color: var(--green-bd); }
+  .result-card.fail { background: var(--red-lt); border-color: var(--red-bd); }
+  .result-card.warn { background: var(--amber-lt); border-color: var(--amber-bd); }
+  .result-icon { font-size: 24px; flex-shrink: 0; }
+  .result-icon.idle { color: var(--gray3); }
+  .result-icon.pass { color: var(--green); }
+  .result-icon.fail { color: var(--red); }
+  .result-icon.warn { color: var(--amber); }
+  .result-title { font-size: 14px; font-weight: 600; }
+  .result-title.pass { color: var(--green); }
+  .result-title.fail { color: var(--red); }
+  .result-title.warn { color: var(--amber); }
+  .result-title.idle { color: var(--gray4); }
+  .result-sub { font-size: 11px; margin-top: 2px; color: var(--gray4); }
+
+  /* Tolerance */
+  .tol-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tol-item { display: flex; align-items: center; gap: 6px; }
+  .tol-item label { font-size: 12px; color: var(--gray4); flex: 1; font-family: 'Courier New', monospace; font-weight: 500; }
+  .tol-item input { width: 58px; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; text-align: center; background: var(--gray0); color: var(--gray5); font-family: inherit; }
+
+  /* Checklist */
+  .checklist { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 0; }
+  .check-item { border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 9px 10px; display: flex; align-items: center; gap: 7px; cursor: pointer; transition: all 0.15s; background: var(--gray0); }
+  .check-item:active { transform: scale(0.97); }
+  .check-item.ok { border-color: var(--green-bd); background: var(--green-lt); }
+  .check-item.ng { border-color: var(--red-bd); background: var(--red-lt); }
+  .check-item i { font-size: 17px; color: var(--gray3); flex-shrink: 0; }
+  .check-item.ok i { color: var(--green); }
+  .check-item.ng i { color: var(--red); }
+  .check-item .clabel { font-size: 11px; color: var(--gray5); flex: 1; line-height: 1.3; font-weight: 500; }
+  .check-item.ok .clabel { color: var(--green); }
+  .check-item.ng .clabel { color: var(--red); }
+  .check-item .cstatus { font-size: 10px; font-weight: 700; color: var(--gray3); }
+  .check-item.ok .cstatus { color: #639922; }
+  .check-item.ng .cstatus { color: #E24B4A; }
+
+  /* Bottom action */
+  .action-bar { background: var(--gray0); border-top: 1px solid var(--border); padding: 12px 14px; display: flex; gap: 8px; position: sticky; bottom: 0; max-width: 520px; width: 100%; margin: 0 auto; }
+  .action-bar .btn { flex: 1; }
+
+  /* History page */
+  .history-empty { text-align: center; padding: 48px 20px; color: var(--gray3); }
+  .history-empty i { font-size: 48px; display: block; margin-bottom: 12px; }
+  .history-empty p { font-size: 14px; }
+  .history-item { background: var(--gray0); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; }
+  .hist-swatches { display: flex; gap: 4px; }
+  .hist-dot { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--border); }
+  .hist-info { flex: 1; min-width: 0; }
+  .hist-style { font-size: 13px; font-weight: 600; color: var(--gray5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist-meta { font-size: 11px; color: var(--gray3); margin-top: 2px; }
+  .hist-badge { padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .hist-badge.pass { background: var(--green-lt); color: var(--green); }
+  .hist-badge.fail { background: var(--red-lt); color: var(--red); }
+  .hist-badge.warn { background: var(--amber-lt); color: var(--amber); }
+
+  /* Toast */
+  .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--gray5); color: #fff; padding: 8px 16px; border-radius: 20px; font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.25s; pointer-events: none; z-index: 999; white-space: nowrap; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Upload hidden input */
+  .upload-wrap { position: relative; overflow: hidden; }
+  .upload-wrap input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+
+  canvas { display: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="app-bar">
+  <div class="app-bar-icon"><i class="ti ti-palette" aria-hidden="true"></i></div>
+  <div>
+    <div class="app-bar-title">Color Evaluation</div>
+    <div class="app-bar-sub">Garment Color Inspection</div>
+  </div>
+  <div class="app-bar-right">
+    <button class="icon-btn" onclick="showToast('Color Evaluation v1.0')" aria-label="Info"><i class="ti ti-info-circle" aria-hidden="true"></i></button>
+  </div>
+</div>
+
+<div class="tab-bar" role="tablist">
+  <button class="tab active" id="tab-inspect" role="tab" onclick="switchTab('inspect')">
+    <i class="ti ti-eye" aria-hidden="true"></i>Inspect
+  </button>
+  <button class="tab" id="tab-info" role="tab" onclick="switchTab('info')">
+    <i class="ti ti-file-description" aria-hidden="true"></i>Job Info
+  </button>
+  <button class="tab" id="tab-history" role="tab" onclick="switchTab('history')">
+    <i class="ti ti-history" aria-hidden="true"></i>History
+  </button>
+</div>
+
+<div class="content">
+
+  <!-- INSPECT PAGE -->
+  <div class="page active" id="page-inspect">
+
+    <div class="mode-switch">
+      <button class="mode-btn active" id="modeCamera" onclick="setMode('cam')">
+        <i class="ti ti-camera" aria-hidden="true"></i> Camera
+      </button>
+      <button class="mode-btn" id="modeUpload" onclick="setMode('upload')">
+        <i class="ti ti-photo-up" aria-hidden="true"></i> Upload
+      </button>
+    </div>
+
+    <!-- Camera mode -->
+    <div id="camSection">
+      <div class="cam-wrap" id="camWrap">
+        <div class="cam-placeholder" id="camPlaceholder">
+          <i class="ti ti-camera-off" aria-hidden="true"></i>
+          <span>Tap Start camera</span>
+        </div>
+        <video id="camVideo" autoplay playsinline style="display:none;"></video>
+        <div class="cam-overlay hidden" id="camOverlay"><div class="crosshair"></div></div>
+        <div class="cam-label hidden" id="camLabel">Align crosshair → tap Capture</div>
+      </div>
+      <canvas id="camCanvas"></canvas>
+      <div class="cam-btns">
+        <button class="btn primary" id="btnStart" onclick="toggleCamera()">
+          <i class="ti ti-camera" aria-hidden="true"></i> Start camera
+        </button>
+        <button class="btn hidden" id="btnFlip" onclick="flipCam()">
+          <i class="ti ti-camera-rotate" aria-hidden="true"></i> Flip
+        </button>
+      </div>
+      <div class="cap-row">
+        <button class="btn" id="btnCapStd" onclick="capture('std')" disabled>
+          <i class="ti ti-clipboard-check" aria-hidden="true"></i> Standard
+        </button>
+        <button class="btn" id="btnCapBulk" onclick="capture('bulk')" disabled>
+          <i class="ti ti-package" aria-hidden="true"></i> Bulk
+        </button>
+      </div>
+    </div>
+
+    <!-- Upload mode -->
+    <div id="uploadSection" class="hidden">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+        <label class="btn upload-wrap">
+          <i class="ti ti-clipboard-check" aria-hidden="true"></i> Standard
+          <input type="file" accept="image/*" onchange="handleFile(event,'std')" />
+        </label>
+        <label class="btn upload-wrap">
+          <i class="ti ti-package" aria-hidden="true"></i> Bulk
+          <input type="file" accept="image/*" onchange="handleFile(event,'bulk')" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Previews -->
+    <div class="sample-row">
+      <div class="sample-box">
+        <div class="sample-img" id="stdImg">
+          <div class="empty-hint"><i class="ti ti-clipboard-check" aria-hidden="true"></i>Standard</div>
+        </div>
+        <div class="swatch-bar" id="stdSwatch" style="background:#d0d0d0;"></div>
+        <div class="sample-meta">
+          <div class="sample-type">Approved standard</div>
+          <div class="sample-hex" id="stdHex">—</div>
+          <div class="sample-rgb" id="stdRgb">—</div>
+        </div>
+      </div>
+      <div class="sample-box">
+        <div class="sample-img" id="bulkImg">
+          <div class="empty-hint"><i class="ti ti-package" aria-hidden="true"></i>Bulk</div>
+        </div>
+        <div class="swatch-bar" id="bulkSwatch" style="background:#d0d0d0;"></div>
+        <div class="sample-meta">
+          <div class="sample-type">Bulk color</div>
+          <div class="sample-hex" id="bulkHex">—</div>
+          <div class="sample-rgb" id="bulkRgb">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Delta -->
+    <div class="delta-section">
+      <div class="delta-row">
+        <span class="delta-name">ΔL*</span>
+        <div class="delta-track"><div class="delta-fill" id="fillL" style="background:#378ADD;"></div></div>
+        <span class="delta-num" id="numL">—</span>
+      </div>
+      <div class="delta-row">
+        <span class="delta-name">Δa*</span>
+        <div class="delta-track"><div class="delta-fill" id="fillA" style="background:#D85A30;"></div></div>
+        <span class="delta-num" id="numA">—</span>
+      </div>
+      <div class="delta-row">
+        <span class="delta-name">Δb*</span>
+        <div class="delta-track"><div class="delta-fill" id="fillB" style="background:#EF9F27;"></div></div>
+        <span class="delta-num" id="numB">—</span>
+      </div>
+      <div class="delta-sep"></div>
+      <div class="delta-row">
+        <span class="delta-name" style="color:var(--gray5);font-weight:700;">ΔE*</span>
+        <div class="delta-track"><div class="delta-fill" id="fillE" style="background:#534AB7;"></div></div>
+        <span class="delta-num" id="numE" style="font-size:15px;">—</span>
+      </div>
+    </div>
+
+    <!-- Result -->
+    <div class="result-card idle" id="resultCard">
+      <i class="ti ti-circle-dashed result-icon idle" id="rIcon" aria-hidden="true"></i>
+      <div>
+        <div class="result-title idle" id="rTitle">Capture both colors to begin</div>
+        <div class="result-sub" id="rSub">Result will appear after sampling</div>
+      </div>
+    </div>
+
+    <!-- Tolerance -->
+    <div class="card">
+      <div class="card-title"><i class="ti ti-adjustments-horizontal" aria-hidden="true"></i> Tolerance settings</div>
+      <div class="tol-grid">
+        <div class="tol-item"><label>Max ΔE*</label><input type="number" id="tDE" value="1.5" min="0.1" step="0.1" oninput="recalc()"/></div>
+        <div class="tol-item"><label>Max ΔL*</label><input type="number" id="tL" value="1.0" min="0.1" step="0.1" oninput="recalc()"/></div>
+        <div class="tol-item"><label>Max Δa*</label><input type="number" id="tA" value="1.0" min="0.1" step="0.1" oninput="recalc()"/></div>
+        <div class="tol-item"><label>Max Δb*</label><input type="number" id="tB" value="1.0" min="0.1" step="0.1" oninput="recalc()"/></div>
+      </div>
+    </div>
+
+    <!-- Visual checklist -->
+    <div class="card">
+      <div class="card-title"><i class="ti ti-checklist" aria-hidden="true"></i> Visual checklist</div>
+      <div class="checklist" id="checklist"></div>
+    </div>
+
+  </div>
+
+  <!-- JOB INFO PAGE -->
+  <div class="page" id="page-info">
+    <div class="card">
+      <div class="card-title"><i class="ti ti-file-description" aria-hidden="true"></i> Job information</div>
+      <div class="grid2">
+        <div class="field"><label>Style No.</label><input type="text" id="fStyle" placeholder="ST-2025-001"/></div>
+        <div class="field"><label>PO / Order No.</label><input type="text" id="fPO" placeholder="PO-98765"/></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Buyer / Brand</label><input type="text" id="fBuyer" placeholder="e.g. H&M"/></div>
+        <div class="field"><label>Color ref.</label><input type="text" id="fColorRef" placeholder="Navy 304C"/></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Pantone / Lab (Std)</label><input type="text" id="fPantoneStd" placeholder="19-4024 TCX"/></div>
+        <div class="field"><label>Pantone / Lab (Bulk)</label><input type="text" id="fPantoneBulk" placeholder="19-4030 TCX"/></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Inspected by</label><input type="text" id="fInspector" placeholder="QC name"/></div>
+        <div class="field"><label>Date</label><input type="date" id="fDate"/></div>
+      </div>
+      <div class="field"><label>Light source</label>
+        <select id="fLight">
+          <option>D65 (Daylight)</option>
+          <option>D50 (Horizon)</option>
+          <option>TL84 (Cool white fluorescent)</option>
+          <option>UV (Ultraviolet)</option>
+          <option>A (Incandescent)</option>
+        </select>
+      </div>
+      <div class="field"><label>Remarks</label><textarea id="fRemarks" placeholder="Describe deviation, metamerism, surface type, etc."></textarea></div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div class="page" id="page-history">
+    <div id="historyList"></div>
+  </div>
+
+</div>
+
+<!-- Bottom action bar -->
+<div class="action-bar" id="actionBar">
+  <button class="btn" onclick="resetAll()"><i class="ti ti-refresh" aria-hidden="true"></i> Reset</button>
+  <button class="btn primary" onclick="saveReport()"><i class="ti ti-device-floppy" aria-hidden="true"></i> Save</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+let camStream = null, facing = 'environment';
+const colors = { std: null, bulk: null };
+let history = JSON.parse(localStorage.getItem('ce_history')||'[]');
+
+const checks = [
+  {id:'shade', icon:'ti-eye', label:'Shade match'},
+  {id:'hue', icon:'ti-palette', label:'Hue shift'},
+  {id:'meta', icon:'ti-bulb', label:'Metamerism'},
+  {id:'surface', icon:'ti-texture', label:'Surface sheen'},
+  {id:'depth', icon:'ti-layers-intersect', label:'Depth / saturation'},
+  {id:'wash', icon:'ti-droplet', label:'Wash / fade'},
+];
+const checkState = {};
+checks.forEach(c => checkState[c.id] = null);
+
+function renderChecklist() {
+  document.getElementById('checklist').innerHTML = checks.map(c => {
+    const s = checkState[c.id];
+    const cls = s===true?'ok':s===false?'ng':'';
+    const st = s===true?'OK':s===false?'NG':'—';
+    const ic = s===true?'ti-circle-check':s===false?'ti-circle-x':c.icon;
+    return `<div class="check-item ${cls}" onclick="toggleCheck('${c.id}')">
+      <i class="ti ${ic}" aria-hidden="true"></i>
+      <span class="clabel">${c.label}</span>
+      <span class="cstatus">${st}</span>
+    </div>`;
+  }).join('');
+}
+
+function toggleCheck(id) {
+  checkState[id] = checkState[id]===null ? true : checkState[id]===true ? false : null;
+  renderChecklist();
+}
+
+function switchTab(t) {
+  ['inspect','info','history'].forEach(p => {
+    document.getElementById('page-'+p).classList.toggle('active', p===t);
+    document.getElementById('tab-'+p).classList.toggle('active', p===t);
+  });
+  document.getElementById('actionBar').style.display = t==='history' ? 'none' : 'flex';
+  if(t==='history') renderHistory();
+}
+
+function setMode(m) {
+  document.getElementById('camSection').classList.toggle('hidden', m!=='cam');
+  document.getElementById('uploadSection').classList.toggle('hidden', m!=='upload');
+  document.getElementById('modeCamera').classList.toggle('active', m==='cam');
+  document.getElementById('modeUpload').classList.toggle('active', m==='upload');
+  if(m==='upload' && camStream) stopCam();
+}
+
+async function toggleCamera() {
+  if(camStream) { stopCam(); return; }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: facing }, width:{ideal:1280}, height:{ideal:960} }, audio: false
+    });
+    const v = document.getElementById('camVideo');
+    v.srcObject = camStream; v.style.display = 'block';
+    document.getElementById('camPlaceholder').style.display = 'none';
+    document.getElementById('camOverlay').classList.remove('hidden');
+    document.getElementById('camLabel').classList.remove('hidden');
+    document.getElementById('btnStart').innerHTML = '<i class="ti ti-camera-off" aria-hidden="true"></i> Stop';
+    document.getElementById('btnStart').classList.add('danger');
+    document.getElementById('btnStart').classList.remove('primary');
+    document.getElementById('btnFlip').classList.remove('hidden');
+    document.getElementById('btnCapStd').disabled = false;
+    document.getElementById('btnCapBulk').disabled = false;
+  } catch(e) {
+    showToast('Camera access denied — use Upload mode');
+  }
+}
+
+function stopCam() {
+  if(camStream) { camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  const v = document.getElementById('camVideo');
+  v.style.display = 'none';
+  document.getElementById('camPlaceholder').style.display = 'flex';
+  document.getElementById('camOverlay').classList.add('hidden');
+  document.getElementById('camLabel').classList.add('hidden');
+  document.getElementById('btnStart').innerHTML = '<i class="ti ti-camera" aria-hidden="true"></i> Start camera';
+  document.getElementById('btnStart').classList.add('primary');
+  document.getElementById('btnStart').classList.remove('danger');
+  document.getElementById('btnFlip').classList.add('hidden');
+  document.getElementById('btnCapStd').disabled = true;
+  document.getElementById('btnCapBulk').disabled = true;
+}
+
+async function flipCam() {
+  facing = facing==='environment' ? 'user' : 'environment';
+  stopCam(); await toggleCamera();
+}
+
+function capture(type) {
+  const v = document.getElementById('camVideo');
+  if(!v||v.readyState<2) return;
+  const c = document.getElementById('camCanvas');
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  const ctx=c.getContext('2d'); ctx.drawImage(v,0,0);
+  const cx=Math.floor(c.width/2), cy=Math.floor(c.height/2), r=16;
+  const px=ctx.getImageData(cx-r,cy-r,r*2,r*2).data;
+  let R=0,G=0,B=0,n=0;
+  for(let i=0;i<px.length;i+=4){R+=px[i];G+=px[i+1];B+=px[i+2];n++;}
+  R=Math.round(R/n);G=Math.round(G/n);B=Math.round(B/n);
+  const hex='#'+[R,G,B].map(x=>x.toString(16).padStart(2,'0')).join('');
+  applyColor(type,R,G,B,hex,c.toDataURL('image/jpeg',0.75));
+  showToast(type==='std'?'Standard captured':'Bulk captured');
+}
+
+function handleFile(e,type) {
+  const file=e.target.files[0]; if(!file) return;
+  const img=new Image(), url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const c=document.getElementById('camCanvas');
+    c.width=img.width; c.height=img.height;
+    const ctx=c.getContext('2d'); ctx.drawImage(img,0,0);
+    const cx=Math.floor(c.width/2),cy=Math.floor(c.height/2),r=24;
+    const px=ctx.getImageData(cx-r,cy-r,r*2,r*2).data;
+    let R=0,G=0,B=0,n=0;
+    for(let i=0;i<px.length;i+=4){R+=px[i];G+=px[i+1];B+=px[i+2];n++;}
+    R=Math.round(R/n);G=Math.round(G/n);B=Math.round(B/n);
+    const hex='#'+[R,G,B].map(x=>x.toString(16).padStart(2,'0')).join('');
+    applyColor(type,R,G,B,hex,url);
+    showToast(type==='std'?'Standard loaded':'Bulk loaded');
+  };
+  img.src=url;
+}
+
+function applyColor(type,R,G,B,hex,imgSrc) {
+  colors[type]={R,G,B,hex};
+  const imgEl=document.getElementById(type+'Img');
+  imgEl.innerHTML=`<img src="${imgSrc}" alt="${type}"/><div class="sample-dot" style="background:${hex};"></div>`;
+  document.getElementById(type+'Swatch').style.background=hex;
+  document.getElementById(type+'Hex').textContent=hex.toUpperCase();
+  document.getElementById(type+'Rgb').textContent=`R${R} G${G} B${B}`;
+  recalc();
+}
+
+function rgbToLab(r,g,b) {
+  let R=r/255,G=g/255,B=b/255;
+  R=R>0.04045?Math.pow((R+0.055)/1.055,2.4):R/12.92;
+  G=G>0.04045?Math.pow((G+0.055)/1.055,2.4):G/12.92;
+  B=B>0.04045?Math.pow((B+0.055)/1.055,2.4):B/12.92;
+  let X=(R*0.4124+G*0.3576+B*0.1805)/0.9505;
+  let Y=(R*0.2126+G*0.7152+B*0.0722);
+  let Z=(R*0.0193+G*0.1192+B*0.9505)/1.089;
+  const f=t=>t>0.008856?Math.pow(t,1/3):(7.787*t+16/116);
+  return [116*f(Y)-16, 500*(f(X)-f(Y)), 200*(f(Y)-f(Z))];
+}
+
+function recalc() {
+  if(!colors.std||!colors.bulk) return;
+  const s=rgbToLab(colors.std.R,colors.std.G,colors.std.B);
+  const b=rgbToLab(colors.bulk.R,colors.bulk.G,colors.bulk.B);
+  const dL=Math.abs(s[0]-b[0]),dA=Math.abs(s[1]-b[1]),dB=Math.abs(s[2]-b[2]);
+  const dE=Math.sqrt(dL*dL+dA*dA+dB*dB);
+  const tDE=+document.getElementById('tDE').value||1.5;
+  const tL=+document.getElementById('tL').value||1;
+  const tA=+document.getElementById('tA').value||1;
+  const tB=+document.getElementById('tB').value||1;
+  document.getElementById('numL').textContent=dL.toFixed(2);
+  document.getElementById('numA').textContent=dA.toFixed(2);
+  document.getElementById('numB').textContent=dB.toFixed(2);
+  document.getElementById('numE').textContent=dE.toFixed(2);
+  document.getElementById('fillL').style.width=Math.min(dL/tL*50,100)+'%';
+  document.getElementById('fillA').style.width=Math.min(dA/tA*50,100)+'%';
+  document.getElementById('fillB').style.width=Math.min(dB/tB*50,100)+'%';
+  document.getElementById('fillE').style.width=Math.min(dE/(tDE*2)*100,100)+'%';
+  const fail=dE>tDE||dL>tL||dA>tA||dB>tB;
+  const warn=!fail&&dE>tDE*0.8;
+  const st=fail?'fail':warn?'warn':'pass';
+  const icons={pass:'ti-circle-check',fail:'ti-circle-x',warn:'ti-alert-triangle'};
+  const titles={pass:'PASS — Color approved',fail:'FAIL — Out of tolerance',warn:'Borderline — Confirm with buyer'};
+  const subs={pass:'ΔE* '+dE.toFixed(2)+' within tolerance. Bulk matches standard.',
+    fail:'ΔE* '+dE.toFixed(2)+' exceeds limit. Re-dyeing required.',
+    warn:'ΔE* '+dE.toFixed(2)+' near limit. Proceed with caution.'};
+  document.getElementById('resultCard').className='result-card '+st;
+  document.getElementById('rIcon').className=`ti ${icons[st]} result-icon ${st}`;
+  document.getElementById('rTitle').className='result-title '+st;
+  document.getElementById('rTitle').textContent=titles[st];
+  document.getElementById('rSub').textContent=subs[st];
+}
+
+function saveReport() {
+  if(!colors.std||!colors.bulk) { showToast('Capture both colors first'); return; }
+  const entry = {
+    id: Date.now(),
+    date: document.getElementById('fDate').value || new Date().toISOString().slice(0,10),
+    style: document.getElementById('fStyle').value||'(no style)',
+    buyer: document.getElementById('fBuyer').value||'',
+    colorRef: document.getElementById('fColorRef').value||'',
+    inspector: document.getElementById('fInspector').value||'',
+    std: {...colors.std},
+    bulk: {...colors.bulk},
+    dE: document.getElementById('numE').textContent,
+    result: document.getElementById('rTitle').textContent,
+    resultState: document.getElementById('resultCard').className.split(' ')[1],
+    remarks: document.getElementById('fRemarks').value||''
+  };
+  history.unshift(entry);
+  localStorage.setItem('ce_history', JSON.stringify(history.slice(0,50)));
+  showToast('Report saved');
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyList');
+  if(!history.length) {
+    el.innerHTML=`<div class="history-empty"><i class="ti ti-history" aria-hidden="true"></i><p>No saved reports yet.<br>Save an inspection to see it here.</p></div>`;
+    return;
+  }
+  el.innerHTML = history.map(h=>`
+    <div class="history-item">
+      <div class="hist-swatches">
+        <div class="hist-dot" style="background:${h.std.hex};"></div>
+        <div class="hist-dot" style="background:${h.bulk.hex};"></div>
+      </div>
+      <div class="hist-info">
+        <div class="hist-style">${h.style} ${h.colorRef?'· '+h.colorRef:''}</div>
+        <div class="hist-meta">${h.date}${h.buyer?' · '+h.buyer:''} · ΔE* ${h.dE} · ${h.inspector||'—'}</div>
+      </div>
+      <span class="hist-badge ${h.resultState||'pass'}">${h.resultState==='fail'?'FAIL':h.resultState==='warn'?'WARN':'PASS'}</span>
+    </div>
+  `).join('');
+}
+
+function resetAll() {
+  colors.std=null; colors.bulk=null;
+  ['std','bulk'].forEach(t=>{
+    const label=t==='std'?'Standard':'Bulk', ic=t==='std'?'ti-clipboard-check':'ti-package';
+    document.getElementById(t+'Img').innerHTML=`<div class="empty-hint"><i class="ti ${ic}" aria-hidden="true"></i>${label}</div>`;
+    document.getElementById(t+'Swatch').style.background='#d0d0d0';
+    document.getElementById(t+'Hex').textContent='—';
+    document.getElementById(t+'Rgb').textContent='—';
+  });
+  ['numL','numA','numB','numE'].forEach(id=>document.getElementById(id).textContent='—');
+  ['fillL','fillA','fillB','fillE'].forEach(id=>document.getElementById(id).style.width='0%');
+  document.getElementById('resultCard').className='result-card idle';
+  document.getElementById('rIcon').className='ti ti-circle-dashed result-icon idle';
+  document.getElementById('rTitle').className='result-title idle';
+  document.getElementById('rTitle').textContent='Capture both colors to begin';
+  document.getElementById('rSub').textContent='Result will appear after sampling';
+  checks.forEach(c=>checkState[c.id]=null);
+  renderChecklist();
+  showToast('Reset complete');
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+renderChecklist();
+</script>
+</body>
+</html>
